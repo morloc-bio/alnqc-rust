@@ -34,34 +34,32 @@ const AQ_POINTS: usize = 100;
 const AQ_MIN_TX_LEN: i64 = 100;
 const AQ_TIN_MIN_FRAGMENTS: i64 = 10;
 
-pub fn aq_refs(names: &Vec<String>, lengths: &Vec<i64>, txs: &Vec<BioTxGene>) -> AqRefs {
+pub fn aq_refs(_bio: i64, names: &Vec<String>, lengths: &Vec<i64>, genes: &Vec<BioGeneInfo>) -> AqRefs {
     if names.len() != lengths.len() {
         panic!("alnQcRefs: {} names but {} lengths", names.len(), lengths.len());
     }
-    let by_tx: std::collections::HashMap<&str, &BioTxGene> = txs.iter().map(|t| (t.tx.as_str(), t)).collect();
+    let of_ref = bio_ref_genes(names, genes);
     let mut r = AqRefs { lengths: lengths.clone(), ..Default::default() };
-    let mut gene_no: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+    let mut gene_no: std::collections::HashMap<&str, i64> = std::collections::HashMap::new();
     let mut type_no: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
-    for n in names {
-        match by_tx.get(n.as_str()) {
-            None => {
-                r.genes.push(-1);
-                r.biotypes.push(-1);
-            }
-            Some(t) => {
-                let g = *gene_no.entry(t.gene.clone()).or_insert_with(|| {
-                    r.geneIds.push(t.gene.clone());
-                    r.geneIds.len() as i64 - 1
-                });
-                let bt = if t.biotype.is_empty() { "unknown".to_string() } else { t.biotype.clone() };
-                let b = *type_no.entry(bt.clone()).or_insert_with(|| {
-                    r.biotypeNames.push(bt);
-                    r.biotypeNames.len() as i64 - 1
-                });
-                r.genes.push(g);
-                r.biotypes.push(b);
-            }
+    for gi in of_ref {
+        if gi < 0 {
+            r.genes.push(-1);
+            r.biotypes.push(-1);
+            continue;
         }
+        let gene = &genes[gi as usize];
+        let g = *gene_no.entry(gene.id.as_str()).or_insert_with(|| {
+            r.geneIds.push(gene.id.clone());
+            r.geneIds.len() as i64 - 1
+        });
+        let bt = if gene.biotype.is_empty() { "unknown".to_string() } else { gene.biotype.clone() };
+        let b = *type_no.entry(bt.clone()).or_insert_with(|| {
+            r.biotypeNames.push(bt);
+            r.biotypeNames.len() as i64 - 1
+        });
+        r.genes.push(g);
+        r.biotypes.push(b);
     }
     r
 }
@@ -152,12 +150,12 @@ fn aq_chunk(refs: &AqRefs, lens: &[(i64, i64)], xs: &[BioFragHits]) -> AqAlnQc {
     q
 }
 
-pub fn aq_aln_qc_pairs(_anchor: i64, refs: &AqRefs, reads: &Vec<(BioFastqEntry, BioFastqEntry)>, hits: &Vec<BioFragHits>) -> AqAlnQc {
+pub fn aq_aln_qc_pairs(_anchor: i64, refs: &AqRefs, reads: &Vec<(BioSeqRead, BioSeqRead)>, hits: &Vec<BioFragHits>) -> AqAlnQc {
     let lens: Vec<(i64, i64)> = reads.iter().map(|(a, b)| (a.bases.bases.len() as i64, b.bases.bases.len() as i64)).collect();
     aq_chunk(refs, &lens, hits)
 }
 
-pub fn aq_aln_qc_reads(_anchor: i64, refs: &AqRefs, reads: &Vec<BioFastqEntry>, hits: &Vec<BioFragHits>) -> AqAlnQc {
+pub fn aq_aln_qc_reads(_anchor: i64, refs: &AqRefs, reads: &Vec<BioSeqRead>, hits: &Vec<BioFragHits>) -> AqAlnQc {
     let lens: Vec<(i64, i64)> = reads.iter().map(|a| (a.bases.bases.len() as i64, 0)).collect();
     aq_chunk(refs, &lens, hits)
 }

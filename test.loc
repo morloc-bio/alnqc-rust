@@ -1,5 +1,6 @@
 --' The alnqc test suite against alnqc-rust
 module test-alnqc-rust (test)
 
-import alnqc.test (test)
-import alnqc-rust
+import bio/alnqc.test (test)
+import bio/alnqc-rust
+import bio/convert-rust

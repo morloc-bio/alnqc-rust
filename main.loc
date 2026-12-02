@@ -1,15 +1,15 @@
 --' Rust implementation of the alnqc module
 module alnqc-rust (*)
 
-import alnqc
-import bio-rust
+import bio/alnqc
+import bio/bio-rust
 
 record Rust => AlnQcRefs = "AqRefs"
 record Rust => TxPoints = "AqTxPoints"
 record Rust => AlnQc = "AqAlnQc"
 
 source Rust from "alnqc.rs"
-  ( "aq_refs" as alnQcRefs
+  ( "aq_refs" as alnQcRefsWith
   , "aq_aln_qc_pairs" as alnQcPairsWith
   , "aq_aln_qc_reads" as alnQcReadsWith
   , "aq_merge" as mergeAlnQc
@@ -23,8 +23,10 @@ source Rust from "alnqc.rs"
   )
 
 -- Each takes `bioRustAnchor 0` so that bio-rust's types are compiled in.
+alnQcRefsWith :: Int -> [Str] -> [Int] -> [GeneInfo] -> AlnQcRefs
 alnQcPairsWith :: Int -> AlnQcRefs -> [ReadPair] -> [FragHits] -> AlnQc
-alnQcReadsWith :: Int -> AlnQcRefs -> [FastqEntry] -> [FragHits] -> AlnQc
+alnQcReadsWith :: Int -> AlnQcRefs -> [SeqRead] -> [FragHits] -> AlnQc
 
+alnQcRefs ns ls gs = alnQcRefsWith (bioRustAnchor 0) ns ls gs
 alnQcPairs r xs hs = alnQcPairsWith (bioRustAnchor 0) r xs hs
 alnQcReads r xs hs = alnQcReadsWith (bioRustAnchor 0) r xs hs
